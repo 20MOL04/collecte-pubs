@@ -4,7 +4,7 @@ Mis à jour le 15/12/2026 par l'agent de la tâche « Relancer Pub Track avec au
 
 ## Où on en est
 - Le robot de nuit (`collecte.yml`, six créneaux) tourne mais Meta le refuse (403) depuis le 02/11/2026 : 0 pub nouvelle.
-- Base Creafrik (Supabase `adgkontphsmcinovfnpe`) : 24 665 pubs, dernière vue le 02/11/2026 ; TikTok arrêté le 28/10.
+- Base Supabase de Creafrik : 24 665 pubs, dernière vue le 02/11/2026 ; TikTok arrêté le 28/10.
 - Le classeur IA (`classeur.yml`) tourne mais n'a rien à classer (« 0 pubs »).
 - La relance par Apify est codée sur la branche `pub-track-relance-apify` (voir `docs/SOURCE-AUTORISEE.md`, section 5).
   Rien n'est en marche : il faut l'accord de Martin, son compte Apify et le secret `APIFY_TOKEN`.
