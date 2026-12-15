@@ -92,7 +92,7 @@ const tempsEcoule = () =>
   BUDGET_COLLECTE.dureeMaxMinutes - (VIDEOS_TIKTOK ? BUDGET_COLLECTE.tiktokVideosMinutes : 0) - (NOMMAGE ? BUDGET_COLLECTE.nommageMinutes : 0) - BUDGET_COLLECTE.rafraichirMinutes - BUDGET_COLLECTE.occidentMinutes;
 
 /** `depuis` (AAAA-MM-JJ) : seulement les pubs lancées depuis ce jour, filtre de la bibliothèque elle-même. */
-function urlBibliotheque(pays: string, mot: string, depuis: string | null = null): string {
+export function urlBibliotheque(pays: string, mot: string, depuis: string | null = null): string {
   const p = new URLSearchParams({
     active_status: 'active',
     ad_type: 'all',

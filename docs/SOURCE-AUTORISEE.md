@@ -110,3 +110,38 @@ gh secret list -R 20MOL04/collecte-pubs
 ```
 
 Après chaque nouveau jeton Cloudflare, relancer ces commandes.
+
+## 5. La relance par Apify (15/12/2026, en attente de l'accord de Martin)
+
+**Pourquoi.** Le robot de nuit tourne toujours (six créneaux), mais Meta répond 403 aux adresses GitHub : dernière pub
+nouvelle le 02/11/2026, 0 pub depuis. La base garde 24 665 pubs (17 915 Meta, 6 750 TikTok, TikTok arrêté le 28/10).
+Le refus de Meta se respecte (décision du 29/10/2026) : pas de maquillage, pas de changement d'adresse pour passer.
+
+**Les voies regardées le 15/12/2026.**
+
+| Voie | Afrique ? | Coût | Limite |
+|---|---|---|---|
+| API officielle de Meta | non : hors Union européenne, pubs politiques seulement | gratuit | utile seulement pour l'Occident (UE) |
+| Jeu de données Google (BigQuery) | non : Europe et Turquie seulement | gratuit | idem |
+| API commerciale TikTok | non : Union européenne seulement | gratuit sur candidature | idem |
+| Petit serveur à 5 $ par mois | oui tant que Meta ne le bloque pas | ~5 $ par mois | Meta peut le refuser aussi ; changer d'adresse à chaque refus, c'est contourner |
+| Agents navigateur programmés | oui | crédits Claude, cher | lent (environ 30 pubs par recherche), même refus de Meta |
+| **Acteur Apify (fournisseur)** | **oui, tous pays** | **~0,50 à 1 $ les 1 000 pubs** | le fournisseur lit Meta à notre place ; il peut s'arrêter si Meta le bloque |
+
+**Le branchement (branche `pub-track-relance-apify`).**
+- Logique pure : `lib/pub-track/source-apify.ts` (plafonds, entrée de l'acteur, traduction par `versLigne`, refus).
+- Tâche : `scripts/pub-track/collecter-apify.ts` ; workflow `.github/workflows/apify.yml`, À LA MAIN SEULEMENT.
+- Tests : `tests/source-apify.test.ts`.
+- Garde de dépense : 1 500 pubs par jour par défaut, 3 000 au plus, et un plafond en dollars envoyé à Apify à chaque
+  lancement (`maxTotalChargeUsd`). Sans `APIFY_TOKEN`, rien ne part et rien ne se dépense.
+- Recherches : mêmes pays du jour et même mémoire des recherches que la nuit (`choisirRequetes`), 60 pubs par recherche.
+- Écriture : même chemin que la nuit (`ecrireRecherche`), puis classement et scores. Vidéos hébergées chez Meta
+  recopiées seulement si la variable `SOURCE_PUBS_VIDEOS_META` = `oui`.
+
+**Pour lancer (après l'accord de Martin).**
+1. Martin ouvre un compte Apify (le plan gratuit donne environ 5 $ de crédit par mois, de quoi tester ~5 000 pubs).
+2. Poser le secret `APIFY_TOKEN` dans `20MOL04/collecte-pubs`. Optionnel : variables `APIFY_ACTEUR`, `APIFY_PRIX_1000`.
+3. Essai sans écriture : lancer « Relance Apify » à la main avec `pubs` = 200 et `sec` = oui, lire le journal.
+4. Essai réel : `pubs` = 1000. Vérifier dans `pub_track_collectes` (message `apify : ...`) et `pub_track_pubs`.
+5. Seulement avec son oui : décommenter le `schedule` du workflow (une fois par jour). Au-delà du crédit gratuit, il
+   faut un plan payant Apify (à vérifier sur leur page de prix au moment de l'achat).

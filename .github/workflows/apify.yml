@@ -1,0 +1,63 @@
+name: Relance Apify
+# La relance de Pub Track par un fournisseur (15/12/2026) : un acteur Apify lit la bibliotheque publique Meta pour nous.
+# Depuis le 02/11/2026, Meta refuse le robot de nuit (403) et la base ne recoit plus rien. Voir docs/SOURCE-AUTORISEE.md, section 5.
+#
+# A LA MAIN SEULEMENT tant que Martin n'a pas dit oui a la depense et a la tache quotidienne.
+# Sans le secret APIFY_TOKEN, la tache ne fait rien et ne depense rien.
+# Pour la rendre quotidienne APRES son accord, decommenter le bloc schedule ci-dessous (une fois par jour).
+on:
+  # schedule:
+  #   - cron: "23 5 * * *"
+  workflow_dispatch:
+    inputs:
+      pubs:
+        description: "Pubs a lire au plus (vide = 1500, jamais plus de 3000)."
+        required: false
+      pays:
+        description: "Pays (ex. CI,SN,CM). Vide = les pays du jour de Pub Track."
+        required: false
+      sec:
+        description: "oui = lire chez Apify sans rien ecrire en base (essai)."
+        required: false
+concurrency:
+  group: relance-apify
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  collecter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Collecter par Apify
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          APIFY_ACTEUR: ${{ vars.APIFY_ACTEUR }}
+          APIFY_PRIX_1000: ${{ vars.APIFY_PRIX_1000 }}
+          SOURCE_PUBS_VIDEOS_META: ${{ vars.SOURCE_PUBS_VIDEOS_META }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_PUB_TRACK: ${{ secrets.R2_BUCKET_PUB_TRACK }}
+          R2_URL_PUBLIQUE_PUB_TRACK: ${{ secrets.R2_URL_PUBLIQUE_PUB_TRACK }}
+          PUBS: ${{ github.event.inputs.pubs }}
+          PAYS: ${{ github.event.inputs.pays }}
+          SEC: ${{ github.event.inputs.sec }}
+        run: |
+          ARGS=""
+          case "$PUBS" in *[!0-9]*) echo "pubs : un nombre seulement" >&2; exit 1;; esac
+          case "$PAYS" in *[!A-Za-z,]*) echo "pays : des codes a deux lettres separes par des virgules" >&2; exit 1;; esac
+          if [ -n "$PUBS" ]; then ARGS="$ARGS --pubs $PUBS"; fi
+          if [ -n "$PAYS" ]; then ARGS="$ARGS --pays $PAYS"; fi
+          if [ "$SEC" = "oui" ]; then ARGS="$ARGS --sec"; fi
+          npx tsx scripts/pub-track/collecter-apify.ts $ARGS
